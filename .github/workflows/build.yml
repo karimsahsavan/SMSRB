@@ -25,9 +25,6 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project ZIP
-        run: unzip -q Kian-SMS-Version-11.zip -d .
-
       - name: Build APK
         run: gradle assembleDebug --no-daemon
         working-directory: Kian
