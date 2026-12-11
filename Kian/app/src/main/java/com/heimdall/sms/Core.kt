@@ -442,7 +442,8 @@ fun readSms(c: Context, sel: String?, args: Array<String>?, order: String): List
 
 object Names {
     private val m = HashMap<String, String>()
-    fun clear() { m.clear() }
+    private val photos = HashMap<String, Uri?>()
+    fun clear() { m.clear(); photos.clear() }
     /** True when the number already belongs to a saved contact. */
     fun saved(c: Context, a: String): Boolean = try {
         val u = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(a))
@@ -455,6 +456,17 @@ object Names {
                 if (it.moveToFirst()) it.getString(0) else null
             } ?: ltr(a)
         } catch (e: Exception) { ltr(a) }
+    }
+    fun photoUri(c: Context, a: String): Uri? {
+        if (photos.containsKey(a)) return photos[a]
+        val uri = try {
+            val u = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(a))
+            c.contentResolver.query(u, arrayOf(ContactsContract.PhoneLookup.PHOTO_THUMB_URI), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0)?.takeIf { s -> s.isNotEmpty() }?.let { Uri.parse(it) } else null
+            }
+        } catch (_: Exception) { null }
+        photos[a] = uri
+        return uri
     }
 }
 

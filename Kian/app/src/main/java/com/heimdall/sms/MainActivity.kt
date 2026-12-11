@@ -134,6 +134,7 @@ class RowAdapter(val onClick: (Msg) -> Unit, val onLong: (Msg) -> Unit, val onSe
         h.name.text = ltr(n)
         h.body.text = (if (m.type == 2 && mode == 0) "شما: " else "") + m.body.replace("\n", " ")
         h.body.setTextColor(if (unread) C.TEXT else C.SUB)
+        h.body.typeface = if (unread) Fonts.bold else Fonts.reg
         val full = fmtJalaliPretty(m.date)
         h.time.text = when {
             full.startsWith("امروز") -> fmtClock(m.date)
@@ -141,7 +142,7 @@ class RowAdapter(val onClick: (Msg) -> Unit, val onLong: (Msg) -> Unit, val onSe
             else -> full.substringAfter("•").trim()
         }
         h.time.setTextColor(if (unread) C.GREEN else C.SUB)
-        h.v.background = android.graphics.drawable.ColorDrawable(C.SURF)
+        h.v.background = if (unread) android.graphics.drawable.ColorDrawable(tint(C.AMBER, 12)) else android.graphics.drawable.ColorDrawable(C.SURF)
         h.dot.visibility = if (unread) View.VISIBLE else View.GONE
         h.setBlink(unread && Prefs(h.v.context).blinkNew)
         val sentGroup = mode == 1 && m.count > 1
@@ -152,7 +153,7 @@ class RowAdapter(val onClick: (Msg) -> Unit, val onLong: (Msg) -> Unit, val onSe
                 h.badge.setTextColor(C.RED); h.badge.background = bg(tint(C.RED, 24), 10)
             }
             unread -> {
-                h.badge.text = "جدید"
+                h.badge.text = if (m.count > 1) "جدید ${faDigits(m.count.toString())}" else "جدید"
                 h.badge.setTextColor(C.AMBER); h.badge.background = bg(tint(C.AMBER, 22), 9)
             }
             else -> {
@@ -186,6 +187,7 @@ open class MainActivity : AppCompatActivity() {
     lateinit var navBoxes: List<LinearLayout>
     lateinit var tabIcons: List<NavIcon>
     lateinit var quarantineBadge: TextView
+    lateinit var inboxBadge: TextView
     lateinit var spamTitle: TextView
     lateinit var empty: TextView
     var tab = 0
@@ -304,6 +306,15 @@ open class MainActivity : AppCompatActivity() {
                 val iconBox = FrameLayout(this).apply {
                     layoutParams = FrameLayout.LayoutParams(dp(28), dp(26))
                     addView(ic, FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+                }
+                if (idx == 0) {
+                    inboxBadge = tv(this, "", 9f, C.ON, true).apply {
+                        gravity = Gravity.CENTER
+                        minWidth = dp(17); minHeight = dp(17)
+                        background = oval(C.RED)
+                        visibility = View.GONE
+                    }
+                    iconBox.addView(inboxBadge, FrameLayout.LayoutParams(W, W, Gravity.TOP or Gravity.END))
                 }
                 if (idx == -2) {
                     quarantineBadge = tv(this, "", 9f, C.ON, true).apply {
@@ -435,9 +446,12 @@ open class MainActivity : AppCompatActivity() {
                 0 -> {
                     val m = readSms(this, null, null, "date DESC")
                     val unreadT = m.filter { it.unread }.map { it.thread }.toSet()
+                    val unreadCounts = m.filter { it.unread }.groupingBy { it.thread }.eachCount()
                     val seen = HashSet<Long>()
-                    val l = m.filter { seen.add(it.thread) }.map { it.copy(unread = it.thread in unreadT) }
-                    if (prefs.showSpam) (l + db.all()).sortedByDescending { it.date } else l
+                    val l = m.filter { seen.add(it.thread) }
+                        .map { it.copy(unread = it.thread in unreadT, count = unreadCounts[it.thread] ?: 1) }
+                        .sortedWith(compareByDescending<Msg> { it.unread }.thenByDescending { it.date })
+                    if (prefs.showSpam) (l + db.all()).sortedWith(compareByDescending<Msg> { it.unread }.thenByDescending { it.date }) else l
                 }
                 1 -> readSms(this, "type=2", null, "date DESC")
                     .groupBy { it.thread }.values.map { g -> g.first().copy(count = g.size) }   // one row per chat
@@ -454,6 +468,8 @@ open class MainActivity : AppCompatActivity() {
                     tabs[2].text = "قرنطینه"
                     quarantineBadge.text = faDigits(if (sc > 99) "99+" else sc.toString())
                     quarantineBadge.visibility = if (sc > 0) View.VISIBLE else View.GONE
+                    inboxBadge.text = faDigits(if (unreadCount > 99) "99+" else unreadCount.toString())
+                    inboxBadge.visibility = if (unreadCount > 0) View.VISIBLE else View.GONE
                 }
                 show()
             }
