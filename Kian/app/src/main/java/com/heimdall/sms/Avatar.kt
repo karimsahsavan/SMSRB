@@ -75,7 +75,7 @@ class Avatar(c: Context) : View(c) {
         photo?.let { bitmap ->
             val shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
             val matrix = android.graphics.Matrix()
-            val scale = side / size.toFloat()
+            val scale = side / bitmap.width.toFloat()
             matrix.setScale(scale, scale)
             matrix.postTranslate(left, top)
             shader.setLocalMatrix(matrix)

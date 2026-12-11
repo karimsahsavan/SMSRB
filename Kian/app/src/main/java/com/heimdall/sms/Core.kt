@@ -461,7 +461,7 @@ object Names {
         if (photos.containsKey(a)) return photos[a]
         val uri = try {
             val u = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(a))
-            c.contentResolver.query(u, arrayOf(ContactsContract.PhoneLookup.PHOTO_THUMB_URI), null, null, null)?.use {
+            c.contentResolver.query(u, arrayOf(ContactsContract.Contacts.PHOTO_THUMBNAIL_URI), null, null, null)?.use {
                 if (it.moveToFirst()) it.getString(0)?.takeIf { s -> s.isNotEmpty() }?.let { Uri.parse(it) } else null
             }
         } catch (_: Exception) { null }
