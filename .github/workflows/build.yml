@@ -14,7 +14,14 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Unzip source
-        run: unzip -q kian-source.zip -d src
+        run: |
+          ZIP=$(find . -name '*.zip' -not -path './.git/*' -not -path './src/*' | sort -V | tail -1)
+          if [ -z "$ZIP" ]; then
+            echo "No .zip file found in the repo"
+            exit 1
+          fi
+          echo "Unzipping: $ZIP"
+          unzip -q "$ZIP" -d src
 
       - name: Find project dir
         id: p
